@@ -51,7 +51,8 @@ export async function start(options = {}) {
   let model, legacy, game;
   try {
     [model, legacy] = await Promise.all([
-      loadJSON('model.json'), needsArchive(storage) ? loadJSON('./assets/legacy.json') : { releaseId: 'v03', cards: {} }
+      options.model ?? loadJSON('model.json'),
+      needsArchive(storage) ? loadJSON('./assets/legacy.json') : { releaseId: 'v03', cards: {} }
     ]);
     const reader = makeStoryReader(model, loadJSON, options.nextIndex);
     game = createGame({ model, reader, storage, legacy, choose: options.choose || chooseCards,

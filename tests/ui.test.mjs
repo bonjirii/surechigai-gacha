@@ -5,6 +5,7 @@ import { readFile } from 'node:fs/promises';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { start } from '../assets/app.mjs';
+import { launch } from '../assets/launch.mjs';
 import { chooseCards, makeStoryReader } from '../assets/stories.mjs';
 import { createGame } from '../assets/game.mjs';
 
@@ -12,6 +13,7 @@ const root = new URL('../', import.meta.url);
 const markup = readFileSync(new URL('index.html', root), 'utf8');
 const aboutScript = readFileSync(new URL('assets/about.js', root), 'utf8');
 const model = JSON.parse(readFileSync(new URL('data/v04-2025/model.json', root)));
+const edition = JSON.parse(readFileSync(new URL('data/v04-2025/edition.json', root)));
 const legacy = JSON.parse(readFileSync(new URL('assets/legacy.json', root)));
 const storeKey = 'surechigai-v04';
 const publicDirectory = new URL('data/' + model.releaseId + '/', root);
@@ -126,10 +128,12 @@ class Storage {
   removeItem(key) { this.data.delete(key); }
 }
 
-async function page(t, { hash = '', storage = new Storage(), draws = [], fault = () => false } = {}) {
+async function page(t, { hash = '', storage = new Storage(), draws = [], fault = () => false,
+  viaEntry = false, editionOverride, entryFile = 'index.html' } = {}) {
   const window = new Events();
   const body = new Element('body');
-  parse(markup.match(/<body>([\s\S]*?)<\/body>/)[1], body);
+  const source = entryFile === 'index.html' ? markup : await readFile(new URL(entryFile, root), 'utf8');
+  parse(source.match(/<body>([\s\S]*?)<\/body>/)[1], body);
   const document = {
     body, createElement: tag => new Element(tag),
     getElementById: id => body.querySelector('#' + id),
@@ -148,6 +152,7 @@ async function page(t, { hash = '', storage = new Storage(), draws = [], fault =
   async function fetch(path) {
     requests.push(path);
     if (fault(path)) return {ok: false};
+    if (editionOverride && path.endsWith('/edition.json')) return {ok: true, json: () => editionOverride};
     const content = await readFile(new URL(path, root), 'utf8');
     return {ok: true, json: () => JSON.parse(content), text: () => content};
   }
@@ -165,13 +170,19 @@ async function page(t, { hash = '', storage = new Storage(), draws = [], fault =
     for (const c of model.cards) { if (c.id === id) return sum; sum += c.weight; }
   });
   let selection = 0, episodeOrdinal = 0;
-  await start({
-    choose: (m, count) => chooseCards(m, count, () => {
-      assert.ok(tickets.length, 'unexpected draw');
-      return tickets.shift();
-    }),
-    nextIndex: size => ++selection % 3 === 0 ? episodeOrdinal++ % size : 0,
-  });
+  if (viaEntry) {
+    assert.match(source, /import\s*\{\s*launch\s*\}\s*from\s*['"]\.\/assets\/launch\.mjs['"];\s*launch\(\)/);
+    await launch();
+  }
+  else {
+    await start({
+      choose: (m, count) => chooseCards(m, count, () => {
+        assert.ok(tickets.length, 'unexpected draw');
+        return tickets.shift();
+      }),
+      nextIndex: size => ++selection % 3 === 0 ? episodeOrdinal++ % size : 0,
+    });
+  }
   return { $: id => document.getElementById(id), window, location, navigator, document, requests, storage,
     state: () => JSON.parse(storage.getItem(storeKey)) };
 }
@@ -236,6 +247,92 @@ async function externalChange(window, storage, write) {
   const newValue = storage.getItem(storeKey);
   await window.emit('storage', {key: storeKey, storageArea: storage, oldValue, newValue});
 }
+
+test('試読の入口で旧版・本番の保存に触れず、収録順の単発と10連を実分冊から読む', async t => {
+  const ids = ['tone-warm', 'solo', 'signal'];
+  const editionOverride = edition.mode === 'pilot' ? undefined : {releaseId: model.releaseId, mode: 'pilot', cardIds: ids};
+  const storage = new Storage();
+  storage.setItem('surechigai-v03', JSON.stringify({counts: {solo: 7}, reduce: true}));
+  storage.setItem(storeKey, JSON.stringify({releaseId: model.releaseId, counts: {signal: 9}}));
+  const saved = new Map(storage.data);
+  const reads = t.mock.method(storage, 'getItem');
+  const writes = t.mock.method(storage, 'setItem');
+  const removes = t.mock.method(storage, 'removeItem');
+  const config = {viaEntry: true, editionOverride, storage, hash: '#book'};
+
+  await t.test('初期0枚から11人とすれ違う', async inner => {
+    const {$, requests} = await page(inner, config);
+    assert.deepEqual(requests, ['./data/v04-2025/edition.json', './data/v04-2025/model.json']);
+    unknownSlots($('collection'), model.cards.length);
+    assert.match($('editionNote').textContent, /試読版.*3枚.*本番モデル/);
+    assert.match($('storageNote').textContent, /再読み込み.*閉じる/);
+    await $('tab-draw').click();
+    await $('firstDraw').click();
+    assert.equal($('resultCard').querySelector('h2').textContent, model.cards.find(c => c.id === ids[0]).title);
+    assert.match($('resultCard').querySelector('.card-foot').textContent, /本番モデルのゲーム内排出率 36\.5%/);
+    assert.equal(requests.filter(p => p.includes('/episodes/')).length, 2);
+    await $('nextTen').click();
+    const titles = Array.from({length: 10}, (_, n) => model.cards.find(c => c.id === ids[(n+1) % ids.length]).title);
+    assert.deepEqual($('batchList').querySelectorAll('strong').map(e => e.textContent), titles);
+    assert.equal($('batchList').children.filter(e => e.textContent.includes('初発見')).length, 2);
+    const stories = requests.filter(p => p.includes('/episodes/'));
+    assert.equal(stories.length, new Set(stories).size);
+    assert.deepEqual(new Set(stories.map(p => p.split('/').at(-2))), new Set(ids));
+    assert.equal(stories.filter(p => p.endsWith('/index.json')).length, 3);
+    await $('share').click();
+    assert.match($('shareText').value, /本番モデルのゲーム内排出率/);
+    await $('tab-book').click();
+    assert.equal($('tabCount').textContent, '3/' + model.cards.length);
+    assert.equal($('historyList').children.length, 11);
+    assert.match($('collection').querySelector('.entry-subtitle').textContent, /本番モデルのゲーム内排出率/);
+    await $('tab-about').click();
+    await waitFor(() => $('aboutBody').querySelector('[data-method="population"]')?.querySelector('table'));
+    assert.equal($('about').hidden, false);
+  });
+  await t.test('同じブラウザの新しい試読は空の図鑑から始まり、消去は試読内で完結する', async inner => {
+    const {$} = await page(inner, {...config, entryFile: 'koibana-gacha.html'});
+    unknownSlots($('collection'), model.cards.length);
+    await $('tab-draw').click();
+    await $('firstTen').click();
+    await $('tab-book').click();
+    assert.equal($('historyList').children.length, 10);
+    await $('erase').click();
+    assert.match($('eraseExplanation').textContent, /この試読画面/);
+    await $('confirmErase').click();
+    unknownSlots($('collection'), model.cards.length);
+  });
+  for (const access of [reads, writes, removes]) assert.equal(access.mock.callCount(), 0);
+  assert.deepEqual(storage.data, saved);
+});
+
+test('全収録の入口でモデルを1回読み、旧記録を移行し、本番1,000枠から10人を独立に引く', async t => {
+  const editionOverride = edition.mode === 'release' ? undefined :
+    {releaseId: model.releaseId, mode: 'release', cardIds: model.cards.map(c => c.id)};
+  const storage = new Storage();
+  storage.setItem('surechigai-v03', JSON.stringify({counts: {solo: 2}, reduce: true}));
+  const {$, state, requests} = await page(t, {viaEntry: true, editionOverride, storage});
+  assert.deepEqual(requests, ['./data/v04-2025/edition.json', './data/v04-2025/model.json', './assets/legacy.json']);
+  assert.equal($('editionNote').hidden, true);
+  assert.equal(storage.getItem('surechigai-v03'), null);
+  assert.equal(state().counts.solo, 2);
+  const ids = ['signal','signal','tone-warm','solo','solo','tone-warm','signal','solo','signal','tone-warm'];
+  const total = model.cards.reduce((sum, c) => sum + c.weight, 0);
+  assert.equal(total, 1000);
+  const draws = ids.map(id => model.cards.slice(0, model.cards.findIndex(c => c.id === id))
+    .reduce((sum, c) => sum + c.weight, 0));
+  const tickets = draws.concat(Array(3 * ids.length).fill(0));
+  t.mock.method(crypto, 'getRandomValues', out => {
+    assert.ok(tickets.length);
+    out[0] = tickets.shift();
+    return out;
+  });
+  await $('firstTen').click();
+  assert.deepEqual(tickets, []);
+  assert.deepEqual(state().history.map(e => e.cardId).reverse(), ids);
+  assert.equal(state().history[0].number, 12);
+  assert.match($('resultCard').querySelector('.card-foot').textContent, /ゲーム内排出率 0\.8%/);
+  assert.doesNotMatch($('resultCard').querySelector('.card-foot').textContent, /本番モデルの/);
+});
 
 test('初期図鑑の未知10枠に識別情報がなく、矢印でタブとフォーカスを移せる', async t => {
   const {$, document, requests} = await page(t, {hash: '#book'});
