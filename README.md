@@ -5,7 +5,7 @@
 現代日本の20〜49歳をモデルに、架空の人物の恋愛・結婚事情をランダムに引くWebガチャのPOCです。
 自分の恋愛運を占うのではなく、普段は見えない他人の恋愛事情を疑似体験するコンセプトです。
 
-- **公開サイト (GitHub Pages):** https://bonjirii.github.io/koibana-gacha/
+- **公開サイト (GitHub Pages):** https://bonjirii.github.io/surechigai-gacha/
 - **企画書:** [SPEC.md](./SPEC.md) （Webアプリ企画書 v0.3 叩き台）
 - **本体:** `index.html` — 単一ファイル構成（ビルド不要）。元のPOCファイル `koibana-gacha.html` と同一内容です。
 
