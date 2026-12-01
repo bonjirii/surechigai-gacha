@@ -1,0 +1,328 @@
+{
+  "releaseId": "v04-2025",
+  "mode": "pilot",
+  "sampleSeed": "surechigai-2025-12-31",
+  "people": 12,
+  "episodes": 60,
+  "cards": {
+    "tone-warm": {
+      "people": 4,
+      "episodes": 20,
+      "cellCounts": {
+        "age25": {
+          "weight": 856,
+          "people": 1,
+          "episodes": 5
+        },
+        "age30": {
+          "weight": 1610,
+          "people": 1,
+          "episodes": 5
+        },
+        "age40": {
+          "weight": 2489,
+          "people": 1,
+          "episodes": 5
+        },
+        "age45": {
+          "weight": 2868,
+          "people": 1,
+          "episodes": 5
+        }
+      },
+      "indexBytes": 879,
+      "partBytes": [
+        9306
+      ],
+      "firstDrawBytes": [
+        10185,
+        10185
+      ],
+      "textLengths": {
+        "body": {
+          "min": 81,
+          "max": 100,
+          "mean": 86.7
+        },
+        "quote": {
+          "min": 15,
+          "max": 23,
+          "mean": 19.4
+        }
+      },
+      "publicBytes": 10185,
+      "samples": [
+        "tone-warm-p003-e01",
+        "tone-warm-p004-e02",
+        "tone-warm-p004-e05",
+        "tone-warm-p002-e01",
+        "tone-warm-p001-e01",
+        "tone-warm-p002-e03",
+        "tone-warm-p004-e04",
+        "tone-warm-p001-e04",
+        "tone-warm-p004-e03",
+        "tone-warm-p001-e05"
+      ],
+      "rangePerPerson": [
+        5,
+        5
+      ],
+      "source": {
+        "calculation": "tone-warm",
+        "ageWeights": {
+          "age20": 124,
+          "age25": 856,
+          "age30": 1610,
+          "age35": 2053,
+          "age40": 2489,
+          "age45": 2868
+        }
+      }
+    },
+    "solo": {
+      "people": 4,
+      "episodes": 20,
+      "cellCounts": {
+        "age20": {
+          "weight": 2480,
+          "people": 1,
+          "episodes": 5
+        },
+        "age25": {
+          "weight": 1821,
+          "people": 1,
+          "episodes": 5
+        },
+        "age35": {
+          "weight": 1376,
+          "people": 1,
+          "episodes": 5
+        },
+        "age40": {
+          "weight": 1332,
+          "people": 1,
+          "episodes": 5
+        }
+      },
+      "indexBytes": 755,
+      "partBytes": [
+        9493
+      ],
+      "firstDrawBytes": [
+        10248,
+        10248
+      ],
+      "textLengths": {
+        "body": {
+          "min": 87,
+          "max": 94,
+          "mean": 90.2
+        },
+        "quote": {
+          "min": 18,
+          "max": 23,
+          "mean": 19.9
+        }
+      },
+      "publicBytes": 10248,
+      "samples": [
+        "solo-p001-e03",
+        "solo-p001-e01",
+        "solo-p001-e05",
+        "solo-p004-e02",
+        "solo-p001-e04",
+        "solo-p003-e05",
+        "solo-p004-e01",
+        "solo-p003-e01",
+        "solo-p002-e04",
+        "solo-p004-e05"
+      ],
+      "rangePerPerson": [
+        5,
+        5
+      ],
+      "source": {
+        "calculation": "solo",
+        "ageWeights": {
+          "age20": 2480,
+          "age25": 1821,
+          "age30": 1566,
+          "age35": 1376,
+          "age40": 1332,
+          "age45": 1425
+        }
+      }
+    },
+    "signal": {
+      "people": 4,
+      "episodes": 20,
+      "cellCounts": {
+        "age25": {
+          "weight": 3032,
+          "people": 1,
+          "episodes": 5
+        },
+        "age30": {
+          "weight": 1136,
+          "people": 1,
+          "episodes": 5
+        },
+        "age40": {
+          "weight": 699,
+          "people": 1,
+          "episodes": 5
+        },
+        "age45": {
+          "weight": 837,
+          "people": 1,
+          "episodes": 5
+        }
+      },
+      "indexBytes": 803,
+      "partBytes": [
+        9609
+      ],
+      "firstDrawBytes": [
+        10412,
+        10412
+      ],
+      "textLengths": {
+        "body": {
+          "min": 85,
+          "max": 95,
+          "mean": 91.3
+        },
+        "quote": {
+          "min": 17,
+          "max": 23,
+          "mean": 20.1
+        }
+      },
+      "publicBytes": 10412,
+      "samples": [
+        "signal-p004-e04",
+        "signal-p001-e04",
+        "signal-p001-e03",
+        "signal-p002-e05",
+        "signal-p002-e04",
+        "signal-p003-e01",
+        "signal-p001-e01",
+        "signal-p003-e02",
+        "signal-p004-e01",
+        "signal-p001-e05"
+      ],
+      "rangePerPerson": [
+        5,
+        5
+      ],
+      "source": {
+        "calculation": "signal",
+        "ageWeights": {
+          "age20": 3599,
+          "age25": 3032,
+          "age30": 1136,
+          "age35": 697,
+          "age40": 699,
+          "age45": 837
+        }
+      }
+    }
+  },
+  "batches": {
+    "pilot-signal": {
+      "episodeIds": [
+        "signal-p001-e01",
+        "signal-p001-e02",
+        "signal-p001-e03",
+        "signal-p001-e04",
+        "signal-p001-e05",
+        "signal-p002-e01",
+        "signal-p002-e02",
+        "signal-p002-e03",
+        "signal-p002-e04",
+        "signal-p002-e05",
+        "signal-p003-e01",
+        "signal-p003-e02",
+        "signal-p003-e03",
+        "signal-p003-e04",
+        "signal-p003-e05",
+        "signal-p004-e01",
+        "signal-p004-e02",
+        "signal-p004-e03",
+        "signal-p004-e04",
+        "signal-p004-e05"
+      ],
+      "promptVersions": [
+        "v1"
+      ],
+      "acceptedTextBytes": 6681
+    },
+    "pilot-solo": {
+      "episodeIds": [
+        "solo-p001-e01",
+        "solo-p001-e02",
+        "solo-p001-e03",
+        "solo-p001-e04",
+        "solo-p001-e05",
+        "solo-p002-e01",
+        "solo-p002-e02",
+        "solo-p002-e03",
+        "solo-p002-e04",
+        "solo-p002-e05",
+        "solo-p003-e01",
+        "solo-p003-e02",
+        "solo-p003-e03",
+        "solo-p003-e04",
+        "solo-p003-e05",
+        "solo-p004-e01",
+        "solo-p004-e02",
+        "solo-p004-e03",
+        "solo-p004-e04",
+        "solo-p004-e05"
+      ],
+      "promptVersions": [
+        "v1"
+      ],
+      "acceptedTextBytes": 6612
+    },
+    "pilot-tone-warm": {
+      "episodeIds": [
+        "tone-warm-p001-e01",
+        "tone-warm-p001-e02",
+        "tone-warm-p001-e03",
+        "tone-warm-p001-e04",
+        "tone-warm-p001-e05",
+        "tone-warm-p002-e01",
+        "tone-warm-p002-e02",
+        "tone-warm-p002-e03",
+        "tone-warm-p002-e04",
+        "tone-warm-p002-e05",
+        "tone-warm-p003-e01",
+        "tone-warm-p003-e02",
+        "tone-warm-p003-e03",
+        "tone-warm-p003-e04",
+        "tone-warm-p003-e05",
+        "tone-warm-p004-e01",
+        "tone-warm-p004-e02",
+        "tone-warm-p004-e03",
+        "tone-warm-p004-e04",
+        "tone-warm-p004-e05"
+      ],
+      "promptVersions": [
+        "v1"
+      ],
+      "acceptedTextBytes": 6366
+    }
+  },
+  "findings": [],
+  "pending": 0,
+  "outputBytes": 30845,
+  "sha256": {
+    "tone-warm/part-01.json": "d715e2a454cc4bf2c937bec7b4013ea03e070151c3dc6ea0f4d737c792fbe590",
+    "tone-warm/index.json": "d8bd5f917c40d23392148ffa5171b95acac9a9177c655c4a32fa4e88b8adfe66",
+    "solo/part-01.json": "fa78370909816d7593a7c4fad08d2a10fb991321feb3251c067a4b824ee02b09",
+    "solo/index.json": "f026816ac63485f96b5225f1022b098cc1d08b98d8e818c6a0dca0b74cc11c69",
+    "signal/part-01.json": "68309e8d2971c3bab6f41f3c55684d4f10b2faccf546b65776ea96d8a86415be",
+    "signal/index.json": "35f898e085649ce410e770c5c9d18798f07682988b7881297472694ba9b92c43"
+  }
+}
