@@ -386,6 +386,12 @@ def main():
         target.write_text(json.dumps(contents, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     # The manuscript is HTML-compatible Markdown. Its two printed numerical examples
     # are replaced by the live calculation for the selected release in the app.
+    manuscript = (RESEARCH / "methodology.md").read_text(encoding="utf-8")
+    before, start, remainder = manuscript.partition("      <!-- 印刷用の代入例。")
+    _, end, after = remainder.partition("      <!-- 印刷用ここまで -->\n")
+    if not start or not end:
+        raise ValueError("公開用原稿の印刷見本の範囲が不明")
+    (args.output / "about.html").write_text(before + after, encoding="utf-8")
 
 
 if __name__ == "__main__":
