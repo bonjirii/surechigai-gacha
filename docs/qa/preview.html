@@ -152,6 +152,7 @@ footer p { margin: 5px 0 0; font-size: .78rem; }
 .street-print { width: clamp(52px,13vw,92px); height: clamp(44px,10vw,68px); object-fit: cover; object-position: 52% bottom; background: linear-gradient(#555e72,#ae8982); border: 1px solid #77818c; }
 .entry-subtitle { display: block; line-height: 1.5; margin-top: 2px; }
 </style>
+<noscript><style>.tabs, [role="tabpanel"], #editionNote, #preview-tools { display: none !important; }</style></noscript>
 </head>
 <body>
   <header class="masthead">
@@ -165,7 +166,20 @@ footer p { margin: 5px 0 0; font-size: .78rem; }
       <button id="tab-about" role="tab" aria-controls="about" aria-selected="false" tabindex="-1">データについて</button>
     </nav>
     <p id="editionNote" class="quiet">端末試読版　60話を固定順で紹介します。排出率とレア度は本番モデルの値です。</p>
-    <noscript>抽選と図鑑の表示にはJavaScriptを有効にしてください。</noscript>
+    <noscript><section aria-labelledby="sample-heading"><h1 id="sample-heading">架空のふたりを試し読み</h1><p>この表示では最初の2話を読めます。60話の試遊と図鑑は、このHTMLをJavaScriptが動くブラウザで開くと使えます。</p><div class="entry-list"><article class="encounter" style="--category:#e5aa95">
+      <p class="category">既婚　いつもの二人分</p>
+      <h2>カラメルの断面</h2>
+      <blockquote class="quote">「カラメルまで半分って、ずいぶん器用だね。」</blockquote>
+      <p class="person-line">34歳　夕方から小さなレコード店の番をする。早番の配偶者と二人暮らし。</p>
+      <p class="story">遅番から戻った店員が冷蔵庫を開けると、プリンがひとつ残っていた。ふたをめくると、上から底のカラメルまでぴったり半分。早起きの相手が置いた小さじを手に、真ん中の断面をしばらく眺めている。</p>
+    </article>
+<article class="encounter" style="--category:#e5aa95">
+      <p class="category">既婚　いつもの二人分</p>
+      <h2>パンの端</h2>
+      <blockquote class="quote">「端っこ二枚のお客さん、そろそろ着きますよ。」</blockquote>
+      <p class="person-line">28歳　町のパン工房で働く。配偶者は数か月だけ別の町に滞在している。</p>
+      <p class="story">普通列車の座席で、パン職人が紙袋を膝に抱えている。中身は食パンの両端が二枚。今は別の町で働く相手が、週末に会える日だけ両方とも予約する。終点が近づくと袋をそっとひっくり返し、潰れていない方を上にした。</p>
+    </article></div></section></noscript>
     <p id="loadError" role="alert" hidden><span></span> <button class="text-button" id="reload">読み込み直す</button></p>
 
     <section id="draw" role="tabpanel" aria-labelledby="tab-draw">
@@ -216,7 +230,7 @@ footer p { margin: 5px 0 0; font-size: .78rem; }
     <section id="about" role="tabpanel" aria-labelledby="tab-about" hidden><div id="aboutBody"></div></section>
     <footer><span>すれちがい。</span> <span id="modelYear"></span><p>端末試読版　60話の固定抽選</p></footer>
 
-<section class="settings" aria-label="端末試読の設定" style="margin:1.5rem auto;max-width:46rem">
+<section id="preview-tools" class="settings" aria-label="端末試読の設定" style="margin:1.5rem auto;max-width:46rem">
   <details id="preview-menu">
     <summary>試読用の見本を選ぶ（題を表示）</summary>
     <p>3カード・60話を固定順で試せます。継続交際には画角を確かめる見本を1話加えています。再読み込みするか、このファイルを閉じると記録は消えます。</p>
@@ -531,10 +545,7 @@ for (const id of ['tone-warm', 'solo', 'signal', 'pages']) {
   }
 }
 // Start with the same common card on two different people, then compare the other voices.
-const first = [
-  'tone-warm-p001-e01', 'tone-warm-p003-e01', 'solo-p003-e03',
-  'solo-p004-e02', 'signal-p003-e05', 'signal-p004-e04'
-];
+const first = ["tone-warm-p001-e01", "tone-warm-p003-e01", "solo-p003-e03", "solo-p004-e02", "signal-p003-e05", "signal-p004-e04"];
 const rotation = first.concat([...selections.keys()].sort().filter(key =>
   !first.includes(key) && !key.startsWith('preview-')));
 let cursor = 0;

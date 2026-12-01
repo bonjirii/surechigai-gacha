@@ -1,6 +1,7 @@
 """Pack the real interface and the fixed 60-story pilot into one local HTML file."""
 import base64
 from functools import lru_cache
+from html import escape
 import json
 from pathlib import Path
 import re
@@ -14,6 +15,8 @@ ASSETS = ROOT / 'assets'
 RELEASE = ROOT / 'data/v04-2025'
 TARGET = ROOT / 'docs/qa/preview.html'
 PILOT_CARDS = ('tone-warm', 'solo', 'signal')
+OPENING = ('tone-warm-p001-e01', 'tone-warm-p003-e01', 'solo-p003-e03',
+           'solo-p004-e02', 'signal-p003-e05', 'signal-p004-e04')
 
 
 def data_url(mimetype, content):
@@ -75,8 +78,34 @@ def pilot_library():
     return data
 
 
+def reading_without_scripts(library):
+    """Show the same first two encounters in file viewers that turn off JavaScript."""
+    card_id = PILOT_CARDS[0]
+    model = library['model.json']
+    card = next(card for card in model['cards'] if card['id'] == card_id)
+    group = next(group for group in model['groups'] if group['id'] == card['categoryId'])
+    scenes = {episode['id']: (person, episode) for path, part in library.items()
+              if path.startswith(f'episodes/{card_id}/part-')
+              for person in part['people'] for episode in person['episodes']}
+    articles = []
+    for episode_id in OPENING[:2]:
+        person, scene = scenes[episode_id]
+        articles.append(f"""<article class="encounter" style="--category:{escape(group['color'])}">
+      <p class="category">{escape(group['label'])}　{escape(card['title'])}</p>
+      <h2>{escape(scene['scene'])}</h2>
+      <blockquote class="quote">「{escape(scene['quote'])}」</blockquote>
+      <p class="person-line">{person['age']}歳　{escape(person['lifeContext'])}</p>
+      <p class="story">{escape(scene['body'])}</p>
+    </article>""")
+    return ('<noscript><section aria-labelledby="sample-heading">'
+            '<h1 id="sample-heading">架空のふたりを試し読み</h1>'
+            '<p>この表示では最初の2話を読めます。60話の試遊と図鑑は、'
+            'このHTMLをJavaScriptが動くブラウザで開くと使えます。</p>'
+            '<div class="entry-list">' + '\n'.join(articles) + '</div></section></noscript>')
+
+
 PREVIEW_TOOLS = """
-<section class="settings" aria-label="端末試読の設定" style="margin:1.5rem auto;max-width:46rem">
+<section id="preview-tools" class="settings" aria-label="端末試読の設定" style="margin:1.5rem auto;max-width:46rem">
   <details id="preview-menu">
     <summary>試読用の見本を選ぶ（題を表示）</summary>
     <p>3カード・60話を固定順で試せます。継続交際には画角を確かめる見本を1話加えています。再読み込みするか、このファイルを閉じると記録は消えます。</p>
@@ -106,10 +135,7 @@ for (const id of ['tone-warm', 'solo', 'signal', 'pages']) {
   }
 }
 // Start with the same common card on two different people, then compare the other voices.
-const first = [
-  'tone-warm-p001-e01', 'tone-warm-p003-e01', 'solo-p003-e03',
-  'solo-p004-e02', 'signal-p003-e05', 'signal-p004-e04'
-];
+const first = OPENING_STORIES;
 const rotation = first.concat([...selections.keys()].sort().filter(key =>
   !first.includes(key) && !key.startsWith('preview-')));
 let cursor = 0;
@@ -191,6 +217,7 @@ def once(text, marker, replacement):
 
 def render():
     html = (ROOT / 'index.html').read_text(encoding='utf-8')
+    library = pilot_library()
     html, _ = re.subn(r'\s*<!-- Google tag \(gtag.js\) -->\s*<script async[^>]*></script>\s*<script>[\s\S]*?</script>', '', html)
     html = once(html, '<link rel="stylesheet" href="./assets/street.css">',
                 '<style>' + (ASSETS / 'street.css').read_text(encoding='utf-8') + '</style>')
@@ -198,6 +225,10 @@ def render():
     html = once(html, '<script src="./assets/about.js" defer></script>',
                 '<script>' + (ASSETS / 'about.js').read_text(encoding='utf-8') + '</script>')
     html = once(html, '<title>すれちがい。｜他人の恋愛事情ガチャ</title>', '<title>すれちがい。｜端末試読版</title>')
+    html = once(html, '</head>', '<noscript><style>.tabs, [role="tabpanel"], #editionNote, #preview-tools'
+                ' { display: none !important; }</style></noscript>\n</head>')
+    html = once(html, '<noscript>抽選と図鑑の表示にはJavaScriptを有効にしてください。</noscript>',
+                reading_without_scripts(library))
     html = once(html, '<p id="editionNote" class="quiet" hidden></p>',
                 '<p id="editionNote" class="quiet">端末試読版　60話を固定順で紹介します。排出率とレア度は本番モデルの値です。</p>')
     html = once(html, 'この端末の図鑑、履歴、以前の版の記録をすべて消去します。',
@@ -206,8 +237,9 @@ def render():
                   '<p>端末試読版　60話の固定抽選</p>', html)
     html = once(html, '  </main>', PREVIEW_TOOLS + '\n  </main>')
     # Encode literal '<' so a line of dialogue can never end the enclosing script.
-    data = json.dumps(pilot_library(), ensure_ascii=False, separators=(',', ':')).replace('<', r'\u003c')
+    data = json.dumps(library, ensure_ascii=False, separators=(',', ':')).replace('<', r'\u003c')
     bootstrap = START.replace('APP_MODULE', json.dumps(module_url('app.mjs')))
+    bootstrap = bootstrap.replace('OPENING_STORIES', json.dumps(OPENING))
     html = once(html, """<script type="module">import { launch } from './assets/launch.mjs'; launch();</script>""",
                 '<script type="application/json" id="preview-data">' + data +
                 '</script>\n  <script type="module">' + bootstrap + '</script>')

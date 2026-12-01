@@ -436,6 +436,16 @@ async function visitOffline(browser) {
     await page.locator('#firstDraw').click();
     await page.locator('#resultCard .quote').waitFor();
     assert.match(await page.locator('#resultCard .quote').textContent(), /カラメルまで半分/);
+    const firstPerson = await page.locator('#resultCard .person-line').textContent();
+    const firstTitle = await page.locator('#resultCard h2').textContent();
+    await page.locator('#nextDraw').click();
+    await page.waitForFunction(() => document.querySelector('#resultCard .quote')?.textContent.includes('端っこ二枚'));
+    assert.equal(await page.locator('#resultCard h2').textContent(), firstTitle);
+    assert.notEqual(await page.locator('#resultCard .person-line').textContent(), firstPerson);
+    await page.locator('#tab-book').click();
+    await page.locator('#book:visible').waitFor();
+    assert.equal(await page.locator('#collection button.entry').count(), 1);
+    assert.equal(await page.locator('#historyList button.entry').count(), 2);
     await page.locator('#preview-menu summary').click();
     await page.locator('#preview-choice option').last().waitFor({ state: 'attached' });
     assert.equal(await page.locator('#preview-choice option').count(), 61);
@@ -447,6 +457,25 @@ async function visitOffline(browser) {
   } finally {
     await context.close();
   }
+}
+
+async function readWithoutScripts(browser) {
+  const page = await browser.newPage({javaScriptEnabled: false, viewport: {width: 360, height: 640}});
+  try {
+    await page.goto(pathToFileURL(path.join(root, 'docs/qa/preview.html')).href);
+    const cards = page.locator('section[aria-labelledby="sample-heading"] article');
+    assert.equal(await cards.count(), 2);
+    const opening = ['tone-warm-p001-e01', 'tone-warm-p003-e01'];
+    const original = await readFile(path.join(root, 'editorial/pilot/episodes/tone-warm.jsonl'), 'utf8');
+    const lines = original.trim().split('\n').map(line => JSON.parse(line));
+    for (const [i, id] of opening.entries()) {
+      const episode = lines.find(row => row.episodeId === id);
+      assert.equal(await cards.nth(i).locator('.quote').textContent(), '「' + episode.quote + '」');
+      assert.equal(await cards.nth(i).locator('.story').textContent(), episode.body);
+      assert.ok(await cards.nth(i).isVisible());
+    }
+    assert.ok(!await page.locator('#firstDraw').isVisible());
+  } finally { await page.close(); }
 }
 
 async function revisitMigratedCard(browser, url) {
@@ -487,6 +516,7 @@ try {
     await revisitMigratedCard(browser, host.url);
   }
   await visitOffline(browser);
+  await readWithoutScripts(browser);
   console.log('Playwright acceptance passed. Screenshots:', images);
 } finally {
   if (host) await new Promise(resolve => host.server.close(resolve));
