@@ -2,6 +2,10 @@
 
 原稿はカード別のUTF-8 JSONL。人物票は `personas/<cardId>.jsonl`、完成した場面は `episodes/<cardId>.jsonl` に置く。試作時はどちらも `editorial/pilot` 以下、本番は `editorial` 以下を使う。人物票の年齢は公開モデルの `ageMin` と `ageMax` に収め、本人の関係と期間を `constraints` に記す。[執筆指示](BRIEF.md)・[モデル裁定](../docs/research/model-decisions.md)
 
+本文改稿版の人物票には性別 `gender`、職業 `occupation`、手記 `profile` がある。手記の各節に本人の見出し `heading` と本文 `text`、そこに含まれる話題 `topics` を記す。共通の話題は `passion`（熱中）、`talk`（話したいこと）、`worry`（悩み）、`turn`（転機）、`wish`（今後）、`love`（恋愛観・近況）。パートナーのいる人には `relationship`（現在の関係）、`meeting`（馴れ初め）、`feelings`（自分の気持ち）もある。各人の話題を編集時に照合するための印で、一節にいくつ付けてもよい。読者に見えるのは本人の見出しと文章。
+
+各話の `promptVersion` は `v2`。その場面からつながる話題を `focusTopic` に置く。人物票で最初にその話題を含む一節を本文の次に出し、残りは執筆順に読める。改稿前に端末へ保存した出会いは当時の文章で開く。
+
 ## 中断したバッチを再開する
 
 例えば試作の `tone-warm-p001` から `p004` に各5話を担当する場合、次のコマンドで未着のIDを出す。1行は人物一人か、実際に読める一場面。人物を先に固定し、抜けた場面だけを執筆する。本番の特定の人物の予定話数が違う場合は `--per-person` でその数を指定できる。

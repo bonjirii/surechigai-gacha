@@ -76,7 +76,7 @@ async function example(cardId, whichPerson = 0, whichStory = 0) {
   const { people: entries } = await readJSON(path.join(folder, p.part));
   const entry = entries.find(person => person.id === p.id);
   const episode = entry.episodes.find(e => e.id === p.episodeIds[j]);
-  return { cardId, cardTicket, ages: [ageTicket, index, j], episode, card: model.cards[cardNo] };
+  return { cardId, cardTicket, ages: [ageTicket, index, j], person: entry, episode, card: model.cards[cardNo] };
 }
 
 async function contextFor(browser, width = 360) {
@@ -163,6 +163,12 @@ async function assertResult(page, expected, area = '#resultCard') {
   assert.equal(await page.locator(area + ' .category').textContent(), model.groups.find(g => g.id === expected.card.categoryId).label);
   assert.equal(await page.locator(area + ' .quote').textContent(), '「' + expected.episode.quote + '」');
   assert.equal(await page.locator(area + ' .story').textContent(), expected.episode.body);
+  if (expected.person.profile) {
+    const {age, gender, occupation, profile} = expected.person;
+    assert.equal(await page.locator(area + ' .person-line').textContent(), [age + '歳', gender, occupation].join('　'));
+    const note = profile.find(n => n.topics.includes(expected.episode.focusTopic));
+    assert.equal(await page.locator(area + ' .profile-text').first().textContent(), note.text);
+  }
 }
 
 async function readAbout(page) {
@@ -436,6 +442,10 @@ async function visitOffline(browser) {
     await page.locator('#firstDraw').click();
     await page.locator('#resultCard .quote').waitFor();
     assert.match(await page.locator('#resultCard .quote').textContent(), /カラメルまで半分/);
+    const continuation = page.locator('#resultCard .profile-more');
+    assert.ok(!await continuation.locator('.profile-text').first().isVisible());
+    await continuation.locator('summary').click();
+    assert.ok(await continuation.locator('.profile-text').first().isVisible());
     const firstPerson = await page.locator('#resultCard .person-line').textContent();
     const firstTitle = await page.locator('#resultCard h2').textContent();
     await page.locator('#nextDraw').click();
@@ -468,10 +478,18 @@ async function readWithoutScripts(browser) {
     const opening = ['tone-warm-p001-e01', 'tone-warm-p003-e01'];
     const original = await readFile(path.join(root, 'editorial/pilot/episodes/tone-warm.jsonl'), 'utf8');
     const lines = original.trim().split('\n').map(line => JSON.parse(line));
+    const authors = await readFile(path.join(root, 'editorial/pilot/personas/tone-warm.jsonl'), 'utf8');
+    const people = authors.trim().split('\n').map(line => JSON.parse(line));
     for (const [i, id] of opening.entries()) {
       const episode = lines.find(row => row.episodeId === id);
+      const person = people.find(row => row.personaId === episode.personaId);
+      const featured = person.profile.find(note => note.topics.includes(episode.focusTopic));
       assert.equal(await cards.nth(i).locator('.quote').textContent(), '「' + episode.quote + '」');
       assert.equal(await cards.nth(i).locator('.story').textContent(), episode.body);
+      assert.equal(await cards.nth(i).locator('.person-line').textContent(),
+        [person.age + '歳', person.gender, person.occupation].join('　'));
+      assert.deepEqual(await cards.nth(i).locator('.profile-text').allTextContents(),
+        [featured, ...person.profile.filter(note => note !== featured)].map(note => note.text));
       assert.ok(await cards.nth(i).isVisible());
     }
     assert.ok(!await page.locator('#firstDraw').isVisible());

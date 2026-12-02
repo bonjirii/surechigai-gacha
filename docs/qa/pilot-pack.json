@@ -32,17 +32,17 @@
       },
       "indexBytes": 879,
       "partBytes": [
-        9306
+        19912
       ],
       "firstDrawBytes": [
-        10185,
-        10185
+        20791,
+        20791
       ],
       "textLengths": {
         "body": {
-          "min": 81,
-          "max": 100,
-          "mean": 86.7
+          "min": 66,
+          "max": 146,
+          "mean": 125.7
         },
         "quote": {
           "min": 15,
@@ -50,7 +50,7 @@
           "mean": 19.4
         }
       },
-      "publicBytes": 10185,
+      "publicBytes": 20791,
       "samples": [
         "tone-warm-p003-e01",
         "tone-warm-p004-e02",
@@ -106,17 +106,17 @@
       },
       "indexBytes": 755,
       "partBytes": [
-        9493
+        16559
       ],
       "firstDrawBytes": [
-        10248,
-        10248
+        17314,
+        17314
       ],
       "textLengths": {
         "body": {
-          "min": 87,
-          "max": 94,
-          "mean": 90.2
+          "min": 57,
+          "max": 177,
+          "mean": 98.7
         },
         "quote": {
           "min": 18,
@@ -124,7 +124,7 @@
           "mean": 19.9
         }
       },
-      "publicBytes": 10248,
+      "publicBytes": 17314,
       "samples": [
         "solo-p001-e03",
         "solo-p001-e01",
@@ -180,17 +180,17 @@
       },
       "indexBytes": 803,
       "partBytes": [
-        9609
+        18462
       ],
       "firstDrawBytes": [
-        10412,
-        10412
+        19265,
+        19265
       ],
       "textLengths": {
         "body": {
-          "min": 85,
-          "max": 95,
-          "mean": 91.3
+          "min": 57,
+          "max": 216,
+          "mean": 103.9
         },
         "quote": {
           "min": 17,
@@ -198,7 +198,7 @@
           "mean": 20.1
         }
       },
-      "publicBytes": 10412,
+      "publicBytes": 19265,
       "samples": [
         "signal-p004-e04",
         "signal-p001-e04",
@@ -253,9 +253,9 @@
         "signal-p004-e05"
       ],
       "promptVersions": [
-        "v1"
+        "v2"
       ],
-      "acceptedTextBytes": 6681
+      "acceptedTextBytes": 7429
     },
     "pilot-solo": {
       "episodeIds": [
@@ -281,9 +281,9 @@
         "solo-p004-e05"
       ],
       "promptVersions": [
-        "v1"
+        "v2"
       ],
-      "acceptedTextBytes": 6612
+      "acceptedTextBytes": 7112
     },
     "pilot-tone-warm": {
       "episodeIds": [
@@ -309,20 +309,20 @@
         "tone-warm-p004-e05"
       ],
       "promptVersions": [
-        "v1"
+        "v2"
       ],
-      "acceptedTextBytes": 6366
+      "acceptedTextBytes": 8696
     }
   },
   "findings": [],
   "pending": 0,
-  "outputBytes": 30845,
+  "outputBytes": 57370,
   "sha256": {
-    "tone-warm/part-01.json": "d715e2a454cc4bf2c937bec7b4013ea03e070151c3dc6ea0f4d737c792fbe590",
+    "tone-warm/part-01.json": "82a22dafe678e4b66042db5c5a476f3728bc55872c805bd96085032c1fabab38",
     "tone-warm/index.json": "d8bd5f917c40d23392148ffa5171b95acac9a9177c655c4a32fa4e88b8adfe66",
-    "solo/part-01.json": "fa78370909816d7593a7c4fad08d2a10fb991321feb3251c067a4b824ee02b09",
+    "solo/part-01.json": "d97b276244902b81bb9f73dd3600bbbcb96c1b413827a8205635eaab58f30df2",
     "solo/index.json": "f026816ac63485f96b5225f1022b098cc1d08b98d8e818c6a0dca0b74cc11c69",
-    "signal/part-01.json": "68309e8d2971c3bab6f41f3c55684d4f10b2faccf546b65776ea96d8a86415be",
+    "signal/part-01.json": "bb512362824cb26dcd307913c19f77aec46493f0615258e7dadb5af261118ebd",
     "signal/index.json": "35f898e085649ce410e770c5c9d18798f07682988b7881297472694ba9b92c43"
   }
 }

@@ -66,7 +66,12 @@ p { margin: .6rem 0; }
 .snapshot-story { border-top: 1px solid #556172; padding-top: 14px; }
 .person-line { font-size: .85rem; color: #d3d8dc; margin: 0 0 8px; }
 .scene { display: block; font-weight: 600; letter-spacing: .04em; margin-bottom: 5px; }
-.story { margin: 0; line-height: 1.9; }
+.story, .profile-text { margin: 0; line-height: 1.9; white-space: pre-line; overflow-wrap: anywhere; }
+.profile-note { margin: 1.15rem 0 0; }
+.profile-note h3 { color: var(--paper); font-size: 1.05rem; line-height: 1.6; margin: 0 0 .25rem; }
+.profile-more { border-top: 1px solid var(--line); margin-top: 1rem; }
+.profile-more summary { cursor: pointer; padding: .65rem 0; font-size: .95rem; }
+.profile-more .profile-note:first-of-type { margin-top: .15rem; }
 .card-foot { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px 12px; align-items: baseline; margin-top: 15px; font-size: .8rem; color: var(--muted); font-variant-numeric: tabular-nums; }
 .discovery { color: #f8d1af; font-weight: 650; }
 .result-actions { justify-content: flex-start; margin: 12px 0; }

@@ -28,6 +28,15 @@ function checkBook(data, releaseId, cardId) {
   return data;
 }
 
+// Save the words shown at the time of the draw, including the passage paired with this scene.
+function profileFor(person, episode) {
+  if (!person.profile?.length) return {};
+  const featured = person.profile.find(note => note.topics.includes(episode.focusTopic)) ?? person.profile[0];
+  const notes = [featured, ...person.profile.filter(note => note !== featured)];
+  return { gender: person.gender, occupation: person.occupation,
+    profile: notes.map(({heading, text}) => ({heading, text})) };
+}
+
 export function makeStoryReader(model, getJSON, next = randomIndex) {
   const byCard = new Map(model.cards.map(card => [card.id, card]));
   const groups = new Map(model.groups.map(group => [group.id, group]));
@@ -71,7 +80,7 @@ export function makeStoryReader(model, getJSON, next = randomIndex) {
         releaseId: model.releaseId, cardId: card.id, personaId: person.id, episodeId: episode.id,
         snapshot: { categoryId: group.id, category: group.label, color: group.color,
           title: card.title, rarity: card.rarity, rate: 100 * card.weight / model.totalWeight,
-          age: person.age, lifeContext: person.lifeContext, scene: episode.scene,
+          age: person.age, lifeContext: person.lifeContext, ...profileFor(person, episode), scene: episode.scene,
           relationship: person.relationship, intention: person.intention,
           body: episode.body, quote: episode.quote }
       };

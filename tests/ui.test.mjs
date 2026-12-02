@@ -133,7 +133,9 @@ async function page(t, { hash = '', storage = new Storage(), draws = [], fault =
   const window = new Events();
   const body = new Element('body');
   const source = entryFile === 'index.html' ? markup : await readFile(new URL(entryFile, root), 'utf8');
-  parse(source.match(/<body>([\s\S]*?)<\/body>/)[1], body);
+  const standalone = entryFile === 'docs/qa/preview.html';
+  const bodyHTML = source.match(/<body>([\s\S]*?)<\/body>/)[1];
+  parse(bodyHTML.replace(/<noscript>[\s\S]*?<\/noscript>/g, ''), body);
   const document = {
     body, createElement: tag => new Element(tag),
     getElementById: id => body.querySelector('#' + id),
@@ -158,19 +160,27 @@ async function page(t, { hash = '', storage = new Storage(), draws = [], fault =
   }
   Object.assign(window, {localStorage: storage, scrollTo() {}});
   const navigator = {};
-  for (const [name, value] of Object.entries({window, document, location, navigator, fetch})) {
+  const globals = {window, document, location, navigator, fetch};
+  if (standalone) globals.MutationObserver = class { observe() {} };
+  for (const [name, value] of Object.entries(globals)) {
     const old = Object.getOwnPropertyDescriptor(globalThis, name);
     Object.defineProperty(globalThis, name, {value, configurable: true});
     t.after(() => { if (old) Object.defineProperty(globalThis, name, old); else delete globalThis[name]; });
   }
-  Function(aboutScript)();
+  Function(standalone ? source.match(/<script>([\s\S]*?)<\/script>/)[1] : aboutScript)();
   const tickets = draws.map(id => {
     assert.ok(model.cards.some(c => c.id === id));
     let sum = 0;
     for (const c of model.cards) { if (c.id === id) return sum; sum += c.weight; }
   });
   let selection = 0, episodeOrdinal = 0;
-  if (viaEntry) {
+  if (standalone) {
+    const data = body.insert('script');
+    data.setAttribute('id', 'preview-data');
+    data.textContent = source.match(/<script type="application\/json" id="preview-data">([\s\S]*?)<\/script>/)[1];
+    const bootstrap = source.match(/<script type="module">([\s\S]*?)<\/script>/)[1];
+    await import('data:text/javascript;base64,' + Buffer.from(bootstrap).toString('base64'));
+  } else if (viaEntry) {
     assert.match(source, /import\s*\{\s*launch\s*\}\s*from\s*['"]\.\/assets\/launch\.mjs['"];\s*launch\(\)/);
     await launch();
   }
@@ -228,10 +238,51 @@ async function confirmStory(container, encounter) {
   assert.equal(container.querySelector('.story').textContent, story.body);
   assert.equal(container.querySelector('.scene').textContent, story.scene);
   assert.equal(container.querySelector('.category').textContent, group.label);
-  assert.equal(container.querySelector('.person-line').textContent, person.age + '歳　' + person.lifeContext);
-  assert.deepEqual(container.querySelectorAll('dd').map(dd => dd.textContent), [person.relationship, person.intention]);
+  confirmProfile(container, person, story);
   return {card, group, story};
 }
+
+function confirmProfile(container, person, story) {
+  assert.equal(container.querySelector('.person-line').textContent, [person.age + '歳', person.gender, person.occupation].join('　'));
+  const featured = person.profile.find(note => note.topics.includes(story.focusTopic));
+  assert.ok(featured);
+  const ordered = [featured, ...person.profile.filter(note => note !== featured)];
+  const displayed = container.querySelectorAll('.profile-note');
+  assert.deepEqual(displayed.map(note => note.querySelector('h3').textContent), ordered.map(note => note.heading));
+  assert.deepEqual(displayed.map(note => note.querySelector('p').textContent), ordered.map(note => note.text));
+  const more = container.querySelector('.profile-more');
+  assert.deepEqual(more?.querySelectorAll('.profile-note') ?? [], displayed.slice(1));
+  assert.equal(container.querySelector('.person-detail'), null);
+}
+
+test('単一HTMLを起動し、固定60話の本文・一言・人物の手記を編集原稿と突き合わせる', async t => {
+  const {$, requests} = await page(t, {entryFile: 'docs/qa/preview.html'});
+  const people = new Map(), byQuote = new Map();
+  for (const card of ['tone-warm', 'solo', 'signal']) {
+    for (const [kind, records, key] of [['personas', people, 'personaId'], ['episodes', byQuote, 'quote']]) {
+      const jsonl = await readFile(new URL('editorial/pilot/' + kind + '/' + card + '.jsonl', root), 'utf8');
+      for (const line of jsonl.trim().split('\n')) {
+        const row = JSON.parse(line);
+        records.set(row[key], row);
+      }
+    }
+  }
+  const seen = [];
+  for (let i = 0; i < 60; i++) {
+    await $(i ? 'nextDraw' : 'firstDraw').click();
+    const card = $('resultCard');
+    const story = byQuote.get(card.querySelector('.quote').textContent.slice(1, -1));
+    assert.ok(story);
+    seen.push(story.episodeId);
+    assert.equal(card.querySelector('.scene').textContent, story.scene);
+    assert.equal(card.querySelector('.story').textContent, story.body);
+    confirmProfile(card, people.get(story.personaId), story);
+  }
+  assert.deepEqual(seen.slice(0, 2), ['tone-warm-p001-e01', 'tone-warm-p003-e01']);
+  assert.equal(new Set(seen).size, byQuote.size);
+  assert.equal(byQuote.size, 60);
+  assert.deepEqual(requests, []);
+});
 
 function shareText(card, group, story) {
   return [
@@ -494,6 +545,28 @@ test('旧版に回数だけあったカードを再訪しても当時の一言�
   assert.ok(outgoing.includes('旧版・'));
   assert.ok(outgoing.includes(legacy.cards.solo.quote));
   assert.equal(requests.some(path => path.includes('episodes/')), false);
+});
+
+test('手記の追加前に保存したv0.4の話は、そのときの本文と人物情報で再読できる', async t => {
+  const storage = new Storage();
+  const card = model.cards.find(c => c.id === 'tone-warm');
+  const group = model.groups.find(g => g.id === card.categoryId);
+  const snapshot = {title: card.title, category: group.label, categoryId: group.id, color: group.color,
+    rarity: card.rarity, rate: 100 * card.weight / model.totalWeight, age: 34, lifeContext: '遅番の店員。',
+    scene: '夜中の冷蔵庫', body: '店員は冷蔵庫を開けた。', quote: 'カラメルまで半分って、ずいぶん器用だね。',
+    relationship: '結婚して六年。', intention: '小さな面倒も楽しみたい。'};
+  const saved = {releaseId: model.releaseId, cardId: card.id, personaId: 'tone-warm-p001',
+    episodeId: 'tone-warm-p001-e01', time: 1, number: 1, snapshot};
+  storage.setItem(storeKey, JSON.stringify({releaseId: model.releaseId, counts: {[card.id]: 1},
+    latest: {[card.id]: saved}, history: [saved]}));
+  const {$, requests} = await page(t, {storage, hash: '#book'});
+  await $('historyList').querySelector('button').click();
+  const detail = $('modalContent');
+  assert.equal(detail.querySelector('.story').textContent, snapshot.body);
+  assert.equal(detail.querySelector('.person-line').textContent, '34歳　遅番の店員。');
+  assert.deepEqual(detail.querySelectorAll('dd').map(n => n.textContent), [snapshot.relationship, snapshot.intention]);
+  assert.equal(detail.querySelector('.profile-note'), null);
+  assert.equal(requests.some(path => path.includes('/episodes/')), false);
 });
 
 test('別タブの消去が表示中の履歴詳細・共有文・結果を片付ける', async t => {

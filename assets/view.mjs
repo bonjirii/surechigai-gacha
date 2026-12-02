@@ -9,6 +9,12 @@ function categoryLine(node, color) {
   if (/^#[0-9a-f]{6}$/i.test(color)) node.style.setProperty('--category', color);
 }
 
+function profileNote({heading, text}) {
+  const note = el('section', 'profile-note');
+  note.append(el('h3', '', heading), el('p', 'profile-text', text));
+  return note;
+}
+
 export function cardView(encounter, rateLabel) {
   const s = encounter.snapshot;
   const old = encounter.releaseId === 'v03';
@@ -27,10 +33,21 @@ export function cardView(encounter, rateLabel) {
   identity.append(title, street);
   card.append(signature, identity, el('blockquote', 'quote', '「' + s.quote + '」'));
   const scene = el('div', 'snapshot-story');
-  if (s.age) scene.append(el('p', 'person-line', s.age + '歳　' + s.lifeContext));
+  if (s.age) {
+    const bio = s.gender && s.occupation ? [s.gender, s.occupation] : [s.lifeContext];
+    scene.append(el('p', 'person-line', [s.age + '歳', ...bio].filter(Boolean).join('　')));
+  }
   if (s.scene) scene.append(el('strong', 'scene', s.scene));
   scene.append(el('p', 'story', s.body));
-  if (s.relationship || s.situation || s.intention) {
+  if (Array.isArray(s.profile) && s.profile.length) {
+    const [featured, ...more] = s.profile;
+    scene.append(profileNote(featured));
+    if (more.length) {
+      const detail = el('details', 'profile-more');
+      detail.append(el('summary', '', 'この人の話をもっと読む'), ...more.map(profileNote));
+      scene.append(detail);
+    }
+  } else if (s.relationship || s.situation || s.intention) {
     const detail = el('details', 'person-detail');
     detail.append(el('summary', '', 'この人のこと'));
     const info = el('dl');

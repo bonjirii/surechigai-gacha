@@ -6,16 +6,45 @@ import re
 import unicodedata
 
 
+PERSONAL_TOPICS = {"passion", "talk", "worry", "turn", "wish", "love"}
+PARTNER_TOPICS = {"relationship", "meeting", "feelings"}
+PROFILE_FIELDS = ("gender", "occupation", "profile")
+
+
 def require(condition, message):
     if not condition:
         raise ValueError(message)
 
 
-def plain(row, field):
+def plain(row, field, paragraphs=False):
     value = row.get(field)
     require(isinstance(value, str) and value.strip(), f"{field} が空欄です")
-    require(not any(unicodedata.category(c) in {"Cc", "Zl", "Zp"} for c in value), f"{field} に改行・制御文字")
+    characters = value.replace("\n", "") if paragraphs else value
+    require(not any(unicodedata.category(c) in {"Cc", "Zl", "Zp"} for c in characters), f"{field} に不正な改行・制御文字")
     return value
+
+
+def card_topics(card):
+    return PERSONAL_TOPICS if card["categoryId"] == "single" else PERSONAL_TOPICS | PARTNER_TOPICS
+
+
+def check_profile(row, card):
+    plain(row, "gender")
+    plain(row, "occupation")
+    notes = row.get("profile")
+    ident = row["personaId"]
+    require(isinstance(notes, list) and notes, f"{ident}: 本人の手記がありません")
+    allowed = card_topics(card)
+    covered = set()
+    for note in notes:
+        require(isinstance(note, dict), f"{ident}: 手記の書式")
+        plain(note, "heading")
+        plain(note, "text", paragraphs=True)
+        tags = note.get("topics")
+        require(isinstance(tags, list) and tags and all(isinstance(t, str) and t in allowed for t in tags),
+                f"{ident}: 関係の分類に合わない手記の話題 {tags}")
+        covered.update(tags)
+    require(covered == allowed, f"{ident}: 手記に未収録の話題 {sorted(allowed - covered)}")
 
 
 def record(row, card, release, kind):
@@ -25,13 +54,18 @@ def record(row, card, release, kind):
     require(re.fullmatch(r"[a-z][a-z0-9-]*", ident), f"不正なID {ident!r}")
     require(row.get("releaseId") == release and row.get("cardId") == card["id"], f"{ident}: 版またはカード参照")
     if kind == "episodes":
-        for field in ("personaId", "scene", "body", "quote", "batchId", "promptVersion"):
+        for field in ("personaId", "scene", "quote", "batchId", "promptVersion"):
             plain(row, field)
+        plain(row, "body", paragraphs=True)
+        if row["promptVersion"] == "v2":
+            require(plain(row, "focusTopic") in card_topics(card), f"{ident}: 場面に続く手記の話題")
         require(row.get("qcStatus") == "accepted", f"{ident}: 採択状態を確認")
         return ident
 
     for field in ("lifeContext", "relationship", "intention", "routine", "voice"):
         plain(row, field)
+    if any(field in row for field in PROFILE_FIELDS):
+        check_profile(row, card)
     cells = {c["id"]: c for c in card["cells"]}
     cell = cells.get(row.get("cellId"))
     age = row.get("age")
@@ -123,7 +157,8 @@ def review_findings(episodes, people):
             stem = normalized(sentence)
             if len(stem) >= 18:
                 repeated_sentences[stem].add(ident)
-        for field, text, lo, hi in (("body", body, 70, 120), ("quote", quote, 12, 36)):
+        body_range = (40, 320) if e["promptVersion"] == "v2" else (70, 120)
+        for field, text, lo, hi in (("body", body, *body_range), ("quote", quote, 12, 36)):
             if not lo <= len(text) <= hi:
                 flag(f"{field}-length", [ident], f"{len(text)}字（目安 {lo}〜{hi}）")
         combined = unicodedata.normalize("NFKC", body + "。" + quote)

@@ -51,7 +51,7 @@ def check():
     repeated = pack.package(c, list(people.values())[::-1], grouped, pack.RELEASE, pack.MAX_PART)
     assert repeated == original
     pack.verify_pack(original, people, episodes, c, m["totalWeight"], pack.MAX_PART)
-    for field in ("relationship", "intention"):
+    for field in ("relationship", "intention", "gender", "occupation", "profile"):
         changed_part = json.loads(original["part-01.json"])
         del changed_part["people"][0][field]
         broken = {**original, "part-01.json": pack.encoded(changed_part)}
@@ -77,6 +77,14 @@ def check():
     person = next(iter(people.values()))
     assert_rejected(record, {**person, "age": 50}, c, pack.RELEASE, "personas")
     assert_rejected(record, {**person, "constraints": {**person["constraints"], "months": 1}}, c, pack.RELEASE, "personas")
+    assert_rejected(record, {k: v for k, v in person.items() if k != "occupation"}, c, pack.RELEASE, "personas")
+    missing_meeting = [note for note in person["profile"] if "meeting" not in note["topics"]]
+    assert_rejected(record, {**person, "profile": missing_meeting}, c, pack.RELEASE, "personas")
+    solo = next(card for card in m["cards"] if card["id"] == "solo")
+    single = next(iter(pack.read_kind(base, [solo], pack.RELEASE, "personas").values()))
+    added = {"heading": "試験", "text": "試験用の手記。", "topics": ["feelings"]}
+    assert_rejected(record, {**single, "profile": [*single["profile"], added]}, solo, pack.RELEASE, "personas")
+    assert_rejected(record, {**example, "focusTopic": "unknown"}, c, pack.RELEASE, "episodes")
 
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
@@ -109,7 +117,7 @@ def check():
             brute.add(tuple(sorted((a, b))))
     assert predicted == brute and tuple(sorted(("changed-ending", example["episodeId"]))) in predicted
     print(f"再実行・逆順一致。分冊{len(original)-1}→{len(split)-1}、5話→6話で層・人物確率一致。")
-    print("二重投入・並行投入・ID衝突・不正年齢・期間・全文重複・5-gram候補抽出の照合に合格。")
+    print("二重投入・並行投入・ID衝突・不正年齢・期間・本文重複・5-gram候補・関係別の手記・公開項目の照合に合格。")
 
 
 if __name__ == "__main__":

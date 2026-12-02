@@ -90,12 +90,23 @@ def reading_without_scripts(library):
     articles = []
     for episode_id in OPENING[:2]:
         person, scene = scenes[episode_id]
+        notes = person['profile']
+        featured = next(note for note in notes if scene['focusTopic'] in note['topics'])
+        ordered = [featured, *(note for note in notes if note is not featured)]
+        passages = [f'<section class="profile-note"><h3>{escape(note["heading"])}</h3>'
+                    f'<p class="profile-text">{escape(note["text"])}</p></section>' for note in ordered]
+        more = ('<details class="profile-more"><summary>この人の話をもっと読む</summary>'
+                + ''.join(passages[1:]) + '</details>') if len(passages) > 1 else ''
         articles.append(f"""<article class="encounter" style="--category:{escape(group['color'])}">
-      <p class="category">{escape(group['label'])}　{escape(card['title'])}</p>
-      <h2>{escape(scene['scene'])}</h2>
+      <p class="category">{escape(group['label'])}</p>
+      <h2>{escape(card['title'])}</h2>
       <blockquote class="quote">「{escape(scene['quote'])}」</blockquote>
-      <p class="person-line">{person['age']}歳　{escape(person['lifeContext'])}</p>
-      <p class="story">{escape(scene['body'])}</p>
+      <div class="snapshot-story">
+        <p class="person-line">{person['age']}歳　{escape(person['gender'])}　{escape(person['occupation'])}</p>
+        <strong class="scene">{escape(scene['scene'])}</strong>
+        <p class="story">{escape(scene['body'])}</p>
+        {passages[0]}{more}
+      </div>
     </article>""")
     return ('<noscript><section aria-labelledby="sample-heading">'
             '<h1 id="sample-heading">架空のふたりを試し読み</h1>'

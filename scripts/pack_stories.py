@@ -12,7 +12,7 @@ from random import Random
 import sys
 import tempfile
 
-from story_qc import record, require, review_findings
+from story_qc import PROFILE_FIELDS, record, require, review_findings
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -20,6 +20,8 @@ RELEASE = "v04-2025"
 PILOT_CARDS = {"tone-warm", "solo", "signal"}
 MAX_PART = 200_000
 SEED = "surechigai-2025-12-31"
+PERSON_FIELDS = ("age", "lifeContext", "relationship", "intention", *PROFILE_FIELDS)
+EPISODE_FIELDS = ("scene", "body", "quote", "focusTopic")
 
 
 def encoded(value):
@@ -121,9 +123,9 @@ def package(card, people, stories, release, limit):
     part = lambda n: f"part-{n:02}.json"
     for p in sorted(people, key=lambda x: x["personaId"]):
         ident = p["personaId"]
-        episodes = [{"id": e["episodeId"], **{k: e[k] for k in ("scene", "body", "quote")}}
+        episodes = [{"id": e["episodeId"], **{k: e[k] for k in EPISODE_FIELDS if k in e}}
                     for e in sorted(stories[ident], key=lambda x: x["episodeId"])]
-        person = {"id": ident, **{k: p[k] for k in ("age", "lifeContext", "relationship", "intention")},
+        person = {"id": ident, **{k: p[k] for k in PERSON_FIELDS if k in p},
                   "episodes": episodes}
         person_size = len(encoded(person)) - 1
         require(blank_size + person_size <= limit, f"{ident}: 一人物の本文が分冊上限{limit}バイトを超過")
@@ -171,14 +173,14 @@ def verify_pack(files, original_people, original_episodes, card, total_weight, l
             indexed_people.add(ident)
             used_parts.add(p["part"])
             packed = content[p["part"]][ident]
-            require(all(packed.get(k) == original[k] for k in ("age", "lifeContext", "relationship", "intention")),
+            require(all(packed.get(k) == original.get(k) for k in PERSON_FIELDS),
                     f"{ident}: 公開用人物票")
             require([e["id"] for e in packed["episodes"]] == p["episodeIds"] and p["episodeIds"], f"{ident}: 索引の話順")
             story_probability = cell_probability / len(z["people"]) / len(p["episodeIds"])
             for e in packed["episodes"]:
                 source = original_episodes[e["id"]]
                 require(e["id"] not in indexed_stories and source["personaId"] == ident, f"{ident}: 話の参照")
-                require(all(e[k] == source[k] for k in ("scene", "body", "quote")), f"{e['id']}: 本文")
+                require(all(e.get(k) == source.get(k) for k in EPISODE_FIELDS), f"{e['id']}: 本文")
                 indexed_stories.add(e["id"])
                 cell_sum += story_probability
         require(cell_sum == cell_probability, "人物層に足し戻せない")
@@ -263,6 +265,9 @@ def build(args):
     for e in episodes.values():
         author = people.get(e["personaId"])
         require(author and author["cardId"] == e["cardId"], f"{e['episodeId']}: 人物参照")
+        if e["promptVersion"] == "v2":
+            require(any(e["focusTopic"] in note["topics"] for note in author.get("profile", [])),
+                    f"{e['episodeId']}: 場面に続く本人の手記がありません")
         stories[e["personaId"]].append(e)
     require(set(stories) == set(people), "採択話のない人物")
     findings = review_findings(list(episodes.values()), people)
