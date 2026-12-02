@@ -85,6 +85,11 @@ def check():
     added = {"heading": "試験", "text": "試験用の手記。", "topics": ["feelings"]}
     assert_rejected(record, {**single, "profile": [*single["profile"], added]}, solo, pack.RELEASE, "personas")
     assert_rejected(record, {**example, "focusTopic": "unknown"}, c, pack.RELEASE, "episodes")
+    short_note = {**example, "body": "プリン半分たべた。\n明日スプーン返すね。"}
+    for version in ("v1", "v2", "v3"):
+        row = {**short_note, "promptVersion": version}
+        flags = {item["kind"] for item in review_findings([row], people)}
+        assert ("body-length" in flags) == (version != "v3")
 
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)

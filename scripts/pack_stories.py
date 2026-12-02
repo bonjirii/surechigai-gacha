@@ -12,7 +12,7 @@ from random import Random
 import sys
 import tempfile
 
-from story_qc import PROFILE_FIELDS, record, require, review_findings
+from story_qc import PROFILE_FIELDS, PROFILE_VERSIONS, record, require, review_findings
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -265,7 +265,7 @@ def build(args):
     for e in episodes.values():
         author = people.get(e["personaId"])
         require(author and author["cardId"] == e["cardId"], f"{e['episodeId']}: 人物参照")
-        if e["promptVersion"] == "v2":
+        if e["promptVersion"] in PROFILE_VERSIONS:
             require(any(e["focusTopic"] in note["topics"] for note in author.get("profile", [])),
                     f"{e['episodeId']}: 場面に続く本人の手記がありません")
         stories[e["personaId"]].append(e)

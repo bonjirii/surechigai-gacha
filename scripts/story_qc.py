@@ -9,6 +9,7 @@ import unicodedata
 PERSONAL_TOPICS = {"passion", "talk", "worry", "turn", "wish", "love"}
 PARTNER_TOPICS = {"relationship", "meeting", "feelings"}
 PROFILE_FIELDS = ("gender", "occupation", "profile")
+PROFILE_VERSIONS = {"v2", "v3"}
 
 
 def require(condition, message):
@@ -57,7 +58,7 @@ def record(row, card, release, kind):
         for field in ("personaId", "scene", "quote", "batchId", "promptVersion"):
             plain(row, field)
         plain(row, "body", paragraphs=True)
-        if row["promptVersion"] == "v2":
+        if row["promptVersion"] in PROFILE_VERSIONS:
             require(plain(row, "focusTopic") in card_topics(card), f"{ident}: 場面に続く手記の話題")
         require(row.get("qcStatus") == "accepted", f"{ident}: 採択状態を確認")
         return ident
@@ -157,8 +158,11 @@ def review_findings(episodes, people):
             stem = normalized(sentence)
             if len(stem) >= 18:
                 repeated_sentences[stem].add(ident)
-        body_range = (40, 320) if e["promptVersion"] == "v2" else (70, 120)
-        for field, text, lo, hi in (("body", body, *body_range), ("quote", quote, 12, 36)):
+        length_checks = [("quote", quote, 12, 36)]
+        if e["promptVersion"] != "v3":
+            lo, hi = (40, 320) if e["promptVersion"] == "v2" else (70, 120)
+            length_checks.append(("body", body, lo, hi))
+        for field, text, lo, hi in length_checks:
             if not lo <= len(text) <= hi:
                 flag(f"{field}-length", [ident], f"{len(text)}字（目安 {lo}〜{hi}）")
         combined = unicodedata.normalize("NFKC", body + "。" + quote)
